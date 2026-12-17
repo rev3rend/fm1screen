@@ -73,8 +73,8 @@
                     "maxclass": "comment",
                     "numinlets": 1,
                     "numoutlets": 0,
-                    "patching_rect": [ 20.0, 102.0, 540.0, 33.0 ],
-                    "text": "NEVER send inputs 3-4 to a dac~ or speaker: they are full-scale data. This patch has no dac~.",
+                    "patching_rect": [ 20.0, 102.0, 404.0, 33.0 ],
+                    "text": "NEVER send inputs 3-4 to a dac~ or speaker: they are full-scale data. \nThis patch has no dac~.",
                     "textcolor": [ 0.85, 0.1, 0.1, 1.0 ]
                 }
             },
@@ -85,18 +85,19 @@
                     "numinlets": 1,
                     "numoutlets": 2,
                     "outlettype": [ "signal", "signal" ],
-                    "patching_rect": [ 20.0, 197.0, 70.0, 22.0 ],
+                    "patching_rect": [ 20.0, 197.0, 55.0, 22.0 ],
                     "text": "adc~ 3 4"
                 }
             },
             {
                 "box": {
+                    "color": [ 0.0, 0.3285208941, 0.5748849511, 1.0 ],
                     "id": "obj-18",
                     "maxclass": "newobj",
                     "numinlets": 2,
                     "numoutlets": 2,
                     "outlettype": [ "jit_matrix", "" ],
-                    "patching_rect": [ 20.0, 287.0, 210.0, 22.0 ],
+                    "patching_rect": [ 20.0, 256.0, 75.0, 22.0 ],
                     "text": "fm1.screen~"
                 }
             },
@@ -107,7 +108,7 @@
                     "numinlets": 2,
                     "numoutlets": 1,
                     "outlettype": [ "" ],
-                    "patching_rect": [ 250.0, 287.0, 40.0, 22.0 ],
+                    "patching_rect": [ 88.0, 197.0, 40.0, 22.0 ],
                     "text": "clear"
                 }
             },
@@ -119,7 +120,7 @@
                     "numoutlets": 1,
                     "outlettype": [ "bang" ],
                     "parameter_enable": 0,
-                    "patching_rect": [ 300.0, 287.0, 22.0, 22.0 ]
+                    "patching_rect": [ 138.0, 197.0, 22.0, 22.0 ]
                 }
             },
             {
@@ -145,7 +146,7 @@
                     "numinlets": 3,
                     "numoutlets": 3,
                     "outlettype": [ "", "", "" ],
-                    "patching_rect": [ 280.0, 327.0, 110.0, 22.0 ],
+                    "patching_rect": [ 280.0, 327.0, 149.0, 22.0 ],
                     "text": "route frame blocks"
                 }
             },
@@ -177,7 +178,7 @@
                     "numinlets": 1,
                     "numoutlets": 2,
                     "outlettype": [ "int", "int" ],
-                    "patching_rect": [ 345.0, 362.0, 70.0, 22.0 ],
+                    "patching_rect": [ 345.0, 362.0, 89.0, 22.0 ],
                     "text": "unpack 0 0"
                 }
             },
@@ -247,6 +248,7 @@
             {
                 "patchline": {
                     "destination": [ "obj-22", 0 ],
+                    "midpoints": [ 85.5, 302.5, 289.5, 302.5 ],
                     "source": [ "obj-18", 1 ]
                 }
             },
