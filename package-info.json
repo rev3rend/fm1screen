@@ -1,0 +1,20 @@
+{
+	"author" : "R. Luke DuBois",
+	"description" : "fm1.screen~: an M-VAVE FM-1's screen (custom firmware: Solinaesque and others), decoded from the audio it streams it on, as a Jitter matrix",
+	"homepatcher" : "fm1.screen~.maxhelp",
+	"max_version_min" : "8.2",
+	"name" : "fm1screen",
+	"os" : {
+		"macintosh" : {
+			"platform" : [ "aarch64", "x64" ],
+			"min_version" : "none"
+		},
+		"windows" : {
+			"platform" : [ "x64" ],
+			"min_version" : "none"
+		}
+	},
+	"tags" : [ "jitter", "msp", "fm-1" ],
+	"version" : "0.1.0",
+	"website" : "https://github.com/rev3rend/fm1screen"
+}
