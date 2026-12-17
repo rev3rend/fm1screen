@@ -4,13 +4,15 @@
  * docs/FORMAT.md), as a 4-plane char (ARGB) 240 x 240 Jitter matrix.
  *
  *   inlet 1 (signal): the FM-1's channel 3 (the top half)    outlet 1: jit_matrix, a frame as it is decoded
- *   inlet 2 (signal): the FM-1's channel 4 (the bottom half)  outlet 2: frame <n>, blocks <good> <bad>
+ *   inlet 2 (signal): the FM-1's channel 4 (the bottom half)  outlet 2: frame <n>, blocks <good> <bad>, bits <1|4>
  *   bang: the matrix again;  clear: a black matrix, the counts back to 0
  *
  * The samples must arrive untouched: the device's own 44.1 kHz rate (no resampling), no gain. Each is int16 / 32768,
  * so its 16-bit word comes back exactly (fs_word). The audio thread only reads words (fs_chan_push) and, when a block
  * checks out, copies it aside; drawing into the matrix and the output happen on the main thread (a qelem). The
- * channels also work swapped: each block says which half it is. */
+ * channels also work swapped: each block says which half it is. Each block also says its kind (0.2.0): 4-bit, 16
+ * colours, 6 frames a second (Solinaesque, Looching 2026, Percolator), or 1-bit, two colours, 24 frames a second
+ * (Wavegrains, Blue Vocoder); the matrix is filled either way, the same 240 x 240 ARGB. */
 #include "ext.h"
 #include "ext_obex.h"
 #include "ext_critical.h"
@@ -25,6 +27,7 @@ typedef struct {
     fs_chan_t ready[2];          /* a half's last block that checked out, by half (copied under the lock) */
     uint8_t pending[2];          /* ready[h] not drawn yet */
     uint32_t frame;              /* the last frame number decoded */
+    uint32_t bits;               /* its bits a pixel (1 or 4) */
     t_critical lock;
     void *qelem;                 /* draws and outputs on the main thread */
     void *matrix;                /* 4 char 240 240 */
@@ -34,6 +37,7 @@ typedef struct {
 } t_fm1screen;
 
 static t_class *fm1screen_class;
+static t_symbol *ps_bits;
 static t_symbol *ps_jit_matrix, *ps_char, *ps_lock, *ps_getinfo, *ps_getdata, *ps_clear, *ps_register, *ps_frame,
     *ps_blocks;
 
@@ -95,6 +99,7 @@ static void fm1screen_draw_out(t_fm1screen *x)   /* qelem: the halves that came 
         if (have && bp) {
             fs_draw(&half, (uint8_t *)bp, info.dimstride[1]);
             x->frame = fs_frame(&half);
+            x->bits = fs_bits(&half);
             drew = 1;
         }
     }
@@ -104,6 +109,8 @@ static void fm1screen_draw_out(t_fm1screen *x)   /* qelem: the halves that came 
     atom_setlong(a, (t_atom_long)x->chan[0].good + x->chan[1].good);
     atom_setlong(a + 1, (t_atom_long)x->chan[0].bad + x->chan[1].bad);
     outlet_anything(x->out_info, ps_blocks, 2, a);
+    atom_setlong(a, (t_atom_long)x->bits);
+    outlet_anything(x->out_info, ps_bits, 1, a);
     atom_setlong(a, (t_atom_long)x->frame);
     outlet_anything(x->out_info, ps_frame, 1, a);
     atom_setsym(a, x->mname);
@@ -171,7 +178,7 @@ static void fm1screen_assist(t_fm1screen *x, void *b, long m, long a, char *s)
         snprintf_zero(s, 256, a ? "(signal) the FM-1's channel 4 (screen, bottom half)"
                                 : "(signal) the FM-1's channel 3 (screen, top half); bang, clear");
     else
-        snprintf_zero(s, 256, a ? "frame <n>, blocks <good> <bad>" : "jit_matrix: the screen, 4 char 240 240 (ARGB)");
+        snprintf_zero(s, 256, a ? "frame <n>, blocks <good> <bad>, bits <1|4>" : "jit_matrix: the screen, 4 char 240 240 (ARGB)");
 }
 
 static void *fm1screen_new(t_symbol *s, long argc, t_atom *argv)
@@ -217,6 +224,7 @@ void ext_main(void *r)
     ps_clear = gensym("clear");
     ps_register = gensym("register");
     ps_frame = gensym("frame");
+    ps_bits = gensym("bits");
     ps_blocks = gensym("blocks");
     class_dspinit(c);
     class_register(CLASS_BOX, c);

@@ -62,7 +62,7 @@
                     "numinlets": 1,
                     "numoutlets": 0,
                     "patching_rect": [ 20.0, 42.0, 600.0, 47.0 ],
-                    "text": "The FM-1 (Solinaesque: GLOBAL 3 > SCREEN OUT ON) sends its screen on USB audio inputs 3 and 4. Set Max's audio to the FM-1 as the input device at 44100 Hz. The samples must arrive untouched: no resampling, no gain."
+                    "text": "The FM-1 (e.g. Solinaesque: GLOBAL 3 > SCREEN OUT ON) sends its screen on USB audio inputs 3 and 4. Set Max's audio to the FM-1 as the input device at 44100 Hz. The samples must arrive untouched: no resampling, no gain."
                 }
             },
             {

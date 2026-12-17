@@ -4,7 +4,12 @@
 
 FM-1 custom firmwares with the *screen stream* (first: [Solinaesque](https://github.com/rev3rend/solinaesque)) present
 the FM-1 as a 4-channel USB audio device: channels 1–2 are the sound, channels 3–4 carry a copy of its 240 × 240
-screen at 6 frames a second (4 bits a pixel, a 16-colour palette, a checksum: [docs/FORMAT.md](docs/FORMAT.md)).
+screen ([docs/FORMAT.md](docs/FORMAT.md)) in one of two forms, which the object tells apart by itself:
+
+- **4-bit** (version 1): a 16-colour palette, 6 frames a second (Solinaesque, Looching 2026, Percolator).
+- **1-bit** (version 2, new in 0.2.0): two colours, ~24 frames a second, each frame one instant (Wavegrains, Blue
+  Vocoder: screens that move a lot).
+
 `fm1.screen~` takes those two channels and outputs the screen as a `jit_matrix` (4 planes, char, ARGB, 240 × 240).
 
 > **Never send the FM-1's inputs 3–4 to a `dac~`, speakers or headphones.** They are data: close to white noise at
@@ -17,12 +22,14 @@ screen at 6 frames a second (4 bits a pixel, a 16-colour palette, a checksum: [d
  |       |
 [fm1.screen~]
  |        |
-[jit.pwindow]   frame <n>, blocks <good> <bad>
+[jit.pwindow]   frame <n>, blocks <good> <bad>, bits <1|4>
 ```
 
 - Max's audio: the FM-1 as the input device, **44100 Hz** (the object warns at any other rate: resampling destroys the
   data), and nothing between `adc~` and `fm1.screen~` that changes the samples.
-- On the FM-1 (Solinaesque): GLOBAL 3 (press GLO three times) → SCREEN OUT ON.
+- On the FM-1, SCREEN OUT ON: Solinaesque and Percolator GLOBAL 3, Looching 2026 Preferences page 2, Wavegrains
+  AUDIO, Blue Vocoder GLOBAL KNOB 4 (with USB: COMPUTER).
+- The second outlet's `bits` says which form the last frame came in.
 - `bang`: the matrix again; `clear`: black, the counts back to 0.
 - A recording works too: play channels 3–4 as a pair through `sfplay~ 2` (the help patch has both).
 - A save on the FM-1 (any flash write) interrupts its USB audio for a moment: the blocks around it fail their checksum
@@ -56,7 +63,8 @@ tests/run_tests.sh [a-recording.wav]
 
 `tests/make_stream.py` is an encoder written from [docs/FORMAT.md](docs/FORMAT.md) alone; the test decodes its streams
 the way Max gets them (each sample as int16 / 32768, a float, then a double) and checks every frame against the
-encoder's pictures, a damaged block (dropped) and a gap in the recording (got over). Given a recording from an FM-1
+encoder's pictures, a damaged block (dropped) and a gap in the recording (got over), in 4-bit, in 1-bit, and in a
+stream that alternates the two. Given a recording from an FM-1
 (2 channels: its 3 and 4; or all 4), it also counts the blocks that check out.
 
 ## Release
