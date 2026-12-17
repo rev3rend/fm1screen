@@ -32,8 +32,9 @@ Open `help/fm1.screen~.maxhelp`: live input or a recording into a `jit.pwindow`.
 
 ## Install
 
-Put this folder (or a link to it) in Max's `Packages` folder (`~/Documents/Max 9/Packages/`), with the built external
-in `externals/` (a release has it built; or build it, below), then restart Max.
+Download `fm1screen-X.Y.Z.zip` from the [latest release](https://github.com/rev3rend/fm1screen/releases/latest), unzip
+it and put the `fm1screen` folder in Max's `Packages` folder (`~/Documents/Max 9/Packages/`), then restart Max. The
+release's external is for macOS (Apple silicon and Intel). On Windows, build it (below); that build is untested.
 
 ## Build
 
@@ -57,6 +58,11 @@ tests/run_tests.sh [a-recording.wav]
 the way Max gets them (each sample as int16 / 32768, a float, then a double) and checks every frame against the
 encoder's pictures, a damaged block (dropped) and a gap in the recording (got over). Given a recording from an FM-1
 (2 channels: its 3 and 4; or all 4), it also counts the blocks that check out.
+
+## Release
+
+`./make_release.sh X.Y.Z` (with `package-info.json` at that version): builds, tests and writes
+`build/release/fm1screen-X.Y.Z.zip` (docs, externals, help, LICENSE, package-info.json, README.md) and `SHA256SUMS`.
 
 ## Licence
 
