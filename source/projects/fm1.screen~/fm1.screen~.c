@@ -34,6 +34,41 @@ typedef struct {
 } t_fm1screen;
 
 static t_class *fm1screen_class;
+static t_symbol *ps_jit_matrix, *ps_char, *ps_lock, *ps_getinfo, *ps_getdata, *ps_clear, *ps_register, *ps_frame,
+    *ps_blocks;
+
+/* the matrix, made the first time it is needed. Jitter starts on its own the first time a Jitter object is made;
+ * a patch can make this object before any (the help patch does), and then a matrix cannot be made yet: make a
+ * jit.matrix box for a moment, which starts Jitter, and try again. */
+static void *fm1screen_matrix(t_fm1screen *x)
+{
+    t_jit_matrix_info info;
+    void *m;
+    if (x->matrix)
+        return x->matrix;
+    jit_matrix_info_default(&info);
+    info.type = ps_char;
+    info.planecount = 4;
+    info.dimcount = 2;
+    info.dim[0] = FS_W;
+    info.dim[1] = FS_H;
+    m = jit_object_new(ps_jit_matrix, &info);
+    if (!m) {
+        t_object *starter = (t_object *)object_new_typed(CLASS_BOX, gensym("jit.matrix"), 0, NULL);
+        if (starter)
+            object_free(starter);
+        m = jit_object_new(ps_jit_matrix, &info);
+    }
+    if (!m)
+        return NULL;
+    x->mname = jit_symbol_unique();
+    x->matrix = jit_object_method(m, ps_register, x->mname);
+    if (x->matrix)
+        jit_object_method(x->matrix, ps_clear);
+    else
+        jit_object_free(m);
+    return x->matrix;
+}
 
 static void fm1screen_draw_out(t_fm1screen *x)   /* qelem: the halves that came in, into the matrix; then out */
 {
@@ -42,9 +77,12 @@ static void fm1screen_draw_out(t_fm1screen *x)   /* qelem: the halves that came 
     char *bp = NULL;
     t_jit_matrix_info info;
     t_atom a[2];
-    savelock = (long)jit_object_method(x->matrix, _jit_sym_lock, 1);
-    jit_object_method(x->matrix, _jit_sym_getinfo, &info);
-    jit_object_method(x->matrix, _jit_sym_getdata, &bp);
+    if (!fm1screen_matrix(x)) {                          /* (the halves stay pending; said once, in new) */
+        return;
+    }
+    savelock = (long)jit_object_method(x->matrix, ps_lock, 1);
+    jit_object_method(x->matrix, ps_getinfo, &info);
+    jit_object_method(x->matrix, ps_getdata, &bp);
     for (h = 0; h < 2; h++) {
         int have;
         critical_enter(x->lock);
@@ -60,16 +98,16 @@ static void fm1screen_draw_out(t_fm1screen *x)   /* qelem: the halves that came 
             drew = 1;
         }
     }
-    jit_object_method(x->matrix, _jit_sym_lock, savelock);
+    jit_object_method(x->matrix, ps_lock, savelock);
     if (!drew)
         return;
     atom_setlong(a, (t_atom_long)x->chan[0].good + x->chan[1].good);
     atom_setlong(a + 1, (t_atom_long)x->chan[0].bad + x->chan[1].bad);
-    outlet_anything(x->out_info, gensym("blocks"), 2, a);
+    outlet_anything(x->out_info, ps_blocks, 2, a);
     atom_setlong(a, (t_atom_long)x->frame);
-    outlet_anything(x->out_info, gensym("frame"), 1, a);
+    outlet_anything(x->out_info, ps_frame, 1, a);
     atom_setsym(a, x->mname);
-    outlet_anything(x->out_matrix, _jit_sym_jit_matrix, 1, a);
+    outlet_anything(x->out_matrix, ps_jit_matrix, 1, a);
 }
 
 static void fm1screen_perform64(t_fm1screen *x, t_object *dsp64, double **ins, long numins, double **outs, long numouts,
@@ -107,13 +145,18 @@ static void fm1screen_dsp64(t_fm1screen *x, t_object *dsp64, short *count, doubl
 static void fm1screen_bang(t_fm1screen *x)
 {
     t_atom a;
+    if (!fm1screen_matrix(x)) {
+        object_error((t_object *)x, "no matrix: Jitter did not start");
+        return;
+    }
     atom_setsym(&a, x->mname);
-    outlet_anything(x->out_matrix, _jit_sym_jit_matrix, 1, &a);
+    outlet_anything(x->out_matrix, ps_jit_matrix, 1, &a);
 }
 
 static void fm1screen_clear(t_fm1screen *x)
 {
-    jit_object_method(x->matrix, _jit_sym_clear);
+    if (fm1screen_matrix(x))
+        jit_object_method(x->matrix, ps_clear);
     critical_enter(x->lock);
     fs_chan_init(&x->chan[0]);
     fs_chan_init(&x->chan[1]);
@@ -134,7 +177,6 @@ static void fm1screen_assist(t_fm1screen *x, void *b, long m, long a, char *s)
 static void *fm1screen_new(t_symbol *s, long argc, t_atom *argv)
 {
     t_fm1screen *x = (t_fm1screen *)object_alloc(fm1screen_class);
-    t_jit_matrix_info info;
     if (!x)
         return NULL;
     dsp_setup((t_pxobject *)x, 2);
@@ -144,22 +186,8 @@ static void *fm1screen_new(t_symbol *s, long argc, t_atom *argv)
     fs_chan_init(&x->chan[1]);
     critical_new(&x->lock);
     x->qelem = qelem_new(x, (method)fm1screen_draw_out);
-    jit_matrix_info_default(&info);
-    info.type = _jit_sym_char;
-    info.planecount = 4;
-    info.dimcount = 2;
-    info.dim[0] = FS_W;
-    info.dim[1] = FS_H;
-    x->mname = jit_symbol_unique();
-    x->matrix = jit_object_new(_jit_sym_jit_matrix, &info);
-    if (x->matrix) {
-        x->matrix = jit_object_method(x->matrix, _jit_sym_register, x->mname);
-        jit_object_method(x->matrix, _jit_sym_clear);
-    }
-    if (!x->matrix) {
-        object_error((t_object *)x, "could not make its matrix");
-        return x;
-    }
+    if (!fm1screen_matrix(x))
+        object_error((t_object *)x, "could not make its matrix (Jitter did not start): will try again when needed");
     return x;
 }
 
@@ -181,6 +209,15 @@ void ext_main(void *r)
     class_addmethod(c, (method)fm1screen_bang, "bang", 0);
     class_addmethod(c, (method)fm1screen_clear, "clear", 0);
     class_addmethod(c, (method)fm1screen_assist, "assist", A_CANT, 0);
+    ps_jit_matrix = gensym("jit_matrix");
+    ps_char = gensym("char");
+    ps_lock = gensym("lock");
+    ps_getinfo = gensym("getinfo");
+    ps_getdata = gensym("getdata");
+    ps_clear = gensym("clear");
+    ps_register = gensym("register");
+    ps_frame = gensym("frame");
+    ps_blocks = gensym("blocks");
     class_dspinit(c);
     class_register(CLASS_BOX, c);
     fm1screen_class = c;
