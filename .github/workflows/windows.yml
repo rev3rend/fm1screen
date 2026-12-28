@@ -26,7 +26,7 @@ jobs:
         with:
           arch: x64
 
-      - name: Build the external (Visual Studio: the runner's own, x64, Release)
+      - name: Build the external (the runner's Visual Studio, x64, Release)
         run: |
           cmake -B build -S . -A x64
           cmake --build build --config Release
