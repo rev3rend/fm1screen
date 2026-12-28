@@ -8,9 +8,11 @@ FM-1 custom firmwares with the *screen stream* (first: [Solinaesque](https://git
 the FM-1 as a 4-channel USB audio device: channels 1–2 are the sound, channels 3–4 carry a copy of its 240 × 240
 screen ([docs/FORMAT.md](docs/FORMAT.md)) in one of two forms, which the object tells apart by itself:
 
-- **4-bit** (version 1): a 16-colour palette, 6 frames a second (Solinaesque, Looching 2026, Percolator).
+- **4-bit** (version 1): a 16-colour palette, 6 frames a second (Solinaesque, Percolator).
 - **1-bit** (version 2, new in 0.2.0): two colours, ~24 frames a second, each frame one instant (Wavegrains, Blue
   Vocoder: screens that move a lot).
+- **2-bit** (version 3, new in 0.3.0): four colours, 12 frames a second, each frame one instant (Looching 2026: the
+  NeXT's four greys).
 
 `fm1.screen~` takes those two channels and outputs the screen as a `jit_matrix` (4 planes, char, ARGB, 240 × 240).
 
@@ -24,7 +26,7 @@ screen ([docs/FORMAT.md](docs/FORMAT.md)) in one of two forms, which the object 
  |       |
 [fm1.screen~]
  |        |
-[jit.pwindow]   frame <n>, blocks <good> <bad>, bits <1|4>
+[jit.pwindow]   frame <n>, blocks <good> <bad>, bits <1|2|4>
 ```
 
 - Max's audio: the FM-1 as the input device, **44100 Hz** (the object warns at any other rate: resampling destroys the
@@ -65,8 +67,8 @@ tests/run_tests.sh [a-recording.wav]
 
 `tests/make_stream.py` is an encoder written from [docs/FORMAT.md](docs/FORMAT.md) alone; the test decodes its streams
 the way Max gets them (each sample as int16 / 32768, a float, then a double) and checks every frame against the
-encoder's pictures, a damaged block (dropped) and a gap in the recording (got over), in 4-bit, in 1-bit, and in a
-stream that alternates the two. Given a recording from an FM-1
+encoder's pictures, a damaged block (dropped) and a gap in the recording (got over), in 4-bit, in 1-bit, in 2-bit, and in a
+stream that takes the three in turn. Given a recording from an FM-1
 (2 channels: its 3 and 4; or all 4), it also counts the blocks that check out.
 
 ## Release

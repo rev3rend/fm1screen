@@ -73,7 +73,7 @@ int fs_chan_push(fs_chan_t *c, uint16_t w)
 void fs_draw(const fs_chan_t *c, uint8_t *argb, long rowstride)
 {
     uint8_t pal[16][3];
-    uint32_t i, r, k, y0 = c->buf[6], bits = fs_bits(c), ncol = bits == 1u ? 2u : 16u;
+    uint32_t i, r, k, y0 = c->buf[6], bits = fs_bits(c), ncol = 1u << bits;
     for (i = 0; i < ncol; i++) {
         uint32_t p = c->buf[FS_PAL + i];
         pal[i][0] = (uint8_t)((p >> 11) * 255u / 31u);
@@ -83,7 +83,7 @@ void fs_draw(const fs_chan_t *c, uint8_t *argb, long rowstride)
     for (r = 0; r < 120u; r++) {
         uint8_t *d = argb + (long)(y0 + r) * rowstride;
         uint32_t per = 16u / bits, wpr = 240u / per;    /* pixels a word, words a row */
-        const uint16_t *s = &c->buf[(bits == 1u ? FS_PIX2 : FS_PIX1) + r * wpr];
+        const uint16_t *s = &c->buf[fs_pix(bits) + r * wpr];
         for (i = 0; i < wpr; i++)
             for (k = 0; k < per; k++) {
                 const uint8_t *q = pal[(s[i] >> (16u - bits * (k + 1u))) & ((1u << bits) - 1u)];

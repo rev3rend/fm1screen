@@ -10,15 +10,19 @@
 
 #define FS_W 240
 #define FS_H 240
-/* two kinds of block, told apart by the version in word 4's high byte:
+/* three kinds of block, told apart by the version in word 4's high byte:
  *   version 1, 4-bit: 7350 samples a block (6 frames a second), 16 colours at word 8, pixels from word 24, 7200 words
  *   version 2, 1-bit: 1838 samples a block (24 frames a second), the colours of 0 and 1 at words 8, 9, pixels from
- *                     word 10, 1800 words (16 pixels a word, the leftmost in the top bit) */
+ *                     word 10, 1800 words (16 pixels a word, the leftmost in the top bit)
+ *   version 3, 2-bit: 3675 samples a block (12 frames a second), 4 colours at words 8..11, pixels from word 12, 3600
+ *                     words (8 pixels a word, the leftmost in the top two bits) */
 #define FS_PAL 8                 /* the colours' first word */
 #define FS_PIX1 24               /* version 1: the pixels' first word, */
 #define FS_NPIX1 7200            /* ... their words (120 rows x 60) */
 #define FS_PIX2 10               /* version 2 */
 #define FS_NPIX2 1800            /* (120 rows x 15) */
+#define FS_PIX3 12               /* version 3 */
+#define FS_NPIX3 3600            /* (120 rows x 30) */
 #define FS_NEED (FS_PIX1 + FS_NPIX1 + 2)   /* the most words of a block a decoder needs (the rest is padding) */
 
 typedef struct {
@@ -39,10 +43,18 @@ uint16_t fs_word(double sample);
 
 static inline uint32_t fs_half(const fs_chan_t *c) { return c->buf[4] & 0xFFu; }
 static inline uint32_t fs_frame(const fs_chan_t *c) { return c->buf[5]; }
-static inline uint32_t fs_bits(const fs_chan_t *c) { return c->buf[4] >> 8 == 2u ? 1u : 4u; }   /* bits a pixel */
+static inline uint32_t fs_bits(const fs_chan_t *c)   /* bits a pixel: version 1 4, 2 1, 3 2 */
+{
+    uint32_t v = c->buf[4] >> 8u;
+    return v == 2u ? 1u : v == 3u ? 2u : 4u;
+}
+static inline uint32_t fs_pix(uint32_t bits) { return bits == 1u ? FS_PIX2 : bits == 2u ? FS_PIX3 : FS_PIX1; }
 
 /* the words a block of version v needs (sync to checksum), 0 for a version this decoder does not know */
-static inline uint32_t fs_need(uint32_t v) { return v == 1u ? FS_PIX1 + FS_NPIX1 + 2u : v == 2u ? FS_PIX2 + FS_NPIX2 + 2u : 0u; }
+static inline uint32_t fs_need(uint32_t v)
+{
+    return v == 1u ? FS_PIX1 + FS_NPIX1 + 2u : v == 2u ? FS_PIX2 + FS_NPIX2 + 2u : v == 3u ? FS_PIX3 + FS_NPIX3 + 2u : 0u;
+}
 
 /* the checked-out block's half into an ARGB char image (4 bytes a pixel, A R G B; rowstride bytes a row; the image's
  * row 0 is the screen's top) */

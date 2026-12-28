@@ -4,7 +4,7 @@
  * docs/FORMAT.md), as a 4-plane char (ARGB) 240 x 240 Jitter matrix.
  *
  *   inlet 1 (signal): the FM-1's channel 3 (the top half)    outlet 1: jit_matrix, a frame as it is decoded
- *   inlet 2 (signal): the FM-1's channel 4 (the bottom half)  outlet 2: frame <n>, blocks <good> <bad>, bits <1|4>
+ *   inlet 2 (signal): the FM-1's channel 4 (the bottom half)  outlet 2: frame <n>, blocks <good> <bad>, bits <1|2|4>
  *   bang: the matrix again;  clear: a black matrix, the counts back to 0
  *
  * The samples must arrive untouched: the device's own 44.1 kHz rate (no resampling), no gain. Each is int16 / 32768,
@@ -27,7 +27,7 @@ typedef struct {
     fs_chan_t ready[2];          /* a half's last block that checked out, by half (copied under the lock) */
     uint8_t pending[2];          /* ready[h] not drawn yet */
     uint32_t frame;              /* the last frame number decoded */
-    uint32_t bits;               /* its bits a pixel (1 or 4) */
+    uint32_t bits;               /* its bits a pixel (1, 2 or 4) */
     t_critical lock;
     void *qelem;                 /* draws and outputs on the main thread */
     void *matrix;                /* 4 char 240 240 */
@@ -178,7 +178,7 @@ static void fm1screen_assist(t_fm1screen *x, void *b, long m, long a, char *s)
         snprintf_zero(s, 256, a ? "(signal) the FM-1's channel 4 (screen, bottom half)"
                                 : "(signal) the FM-1's channel 3 (screen, top half); bang, clear");
     else
-        snprintf_zero(s, 256, a ? "frame <n>, blocks <good> <bad>, bits <1|4>" : "jit_matrix: the screen, 4 char 240 240 (ARGB)");
+        snprintf_zero(s, 256, a ? "frame <n>, blocks <good> <bad>, bits <1|2|4>" : "jit_matrix: the screen, 4 char 240 240 (ARGB)");
 }
 
 static void *fm1screen_new(t_symbol *s, long argc, t_atom *argv)

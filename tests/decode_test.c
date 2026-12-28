@@ -119,12 +119,12 @@ static void run(const char *name, const char *wavp, const char *argbp, int damag
 
 int main(int argc, char **argv)
 {
-    static const char *const NAME[] = {"4-bit", "1-bit", "4-bit and 1-bit, alternating"};
-    static const char *const FILE_[] = {"b4", "b1", "mix"};
+    static const char *const NAME[] = {"4-bit", "1-bit", "2-bit", "4-bit, 1-bit and 2-bit in turn"};
+    static const char *const FILE_[] = {"b4", "b1", "b2", "mix"};
     char wp[512], ap[512], t[160];
     int k;
     if (argc < 2) {
-        fprintf(stderr, "usage: decode_test DIR [REAL.wav]   (DIR: make_stream.py's b4, b1, mix _clean / _damaged)\n");
+        fprintf(stderr, "usage: decode_test DIR [REAL.wav]   (DIR: make_stream.py's b4, b1, b2, mix _clean / _damaged)\n");
         return 2;
     }
     {   /* the words: every int16 through float and double, back exactly */
@@ -133,7 +133,7 @@ int main(int argc, char **argv)
             bad += fs_word((double)(float)(v / 32768.0f)) != (uint16_t)v || fs_word(v / 32768.0) != (uint16_t)v;
         check("every 16-bit word survives int16 / 32768 as float and as double", bad == 0);
     }
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < 4; k++) {
         snprintf(wp, sizeof wp, "%s/%s_clean.wav", argv[1], FILE_[k]);
         snprintf(ap, sizeof ap, "%s/%s_clean.argb", argv[1], FILE_[k]);
         snprintf(t, sizeof t, "%s, clean", NAME[k]);
@@ -145,14 +145,14 @@ int main(int argc, char **argv)
     }
     {   /* a version this decoder does not know: not a block (no count, no picture) */
         fs_chan_t c;
-        static const uint16_t W[] = {0x464D, 0x3120, 0x5343, 0x524E, 3u << 8, 0, 0, 120};
+        static const uint16_t W[] = {0x464D, 0x3120, 0x5343, 0x524E, 4u << 8, 0, 0, 120};
         unsigned i, any = 0;
         fs_chan_init(&c);
         for (i = 0; i < 8u; i++)
             any |= (unsigned)fs_chan_push(&c, W[i]);
         for (i = 0; i < 9000u; i++)
             any |= (unsigned)fs_chan_push(&c, 0);
-        check("a version it does not know (3): skipped, nothing counted", !any && !c.good && !c.bad);
+        check("a version it does not know (4): skipped, nothing counted", !any && !c.good && !c.bad);
     }
     if (argc > 2) {
         short *l = NULL, *r = NULL;

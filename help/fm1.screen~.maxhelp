@@ -13,6 +13,28 @@
         "boxes": [
             {
                 "box": {
+                    "id": "obj-12",
+                    "linecount": 2,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 506.0, 363.0, 80.0, 33.0 ],
+                    "text": "# of color bits\n(1, 2, or 4)"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-10",
+                    "maxclass": "number",
+                    "numinlets": 1,
+                    "numoutlets": 2,
+                    "outlettype": [ "", "bang" ],
+                    "parameter_enable": 0,
+                    "patching_rect": [ 452.0, 362.0, 50.0, 22.0 ]
+                }
+            },
+            {
+                "box": {
                     "id": "obj-8",
                     "maxclass": "comment",
                     "numinlets": 1,
@@ -85,7 +107,7 @@
                     "numinlets": 1,
                     "numoutlets": 2,
                     "outlettype": [ "signal", "signal" ],
-                    "patching_rect": [ 20.0, 197.0, 55.0, 22.0 ],
+                    "patching_rect": [ 20.0, 197.0, 75.0, 22.0 ],
                     "text": "adc~ 3 4"
                 }
             },
@@ -108,7 +130,7 @@
                     "numinlets": 2,
                     "numoutlets": 1,
                     "outlettype": [ "" ],
-                    "patching_rect": [ 88.0, 197.0, 40.0, 22.0 ],
+                    "patching_rect": [ 104.0, 197.0, 40.0, 22.0 ],
                     "text": "clear"
                 }
             },
@@ -120,7 +142,7 @@
                     "numoutlets": 1,
                     "outlettype": [ "bang" ],
                     "parameter_enable": 0,
-                    "patching_rect": [ 138.0, 197.0, 22.0, 22.0 ]
+                    "patching_rect": [ 154.0, 197.0, 22.0, 22.0 ]
                 }
             },
             {
@@ -143,11 +165,11 @@
                 "box": {
                     "id": "obj-22",
                     "maxclass": "newobj",
-                    "numinlets": 3,
-                    "numoutlets": 3,
-                    "outlettype": [ "", "", "" ],
-                    "patching_rect": [ 280.0, 327.0, 149.0, 22.0 ],
-                    "text": "route frame blocks"
+                    "numinlets": 4,
+                    "numoutlets": 4,
+                    "outlettype": [ "", "", "", "" ],
+                    "patching_rect": [ 280.0, 327.0, 213.9999999999999, 22.0 ],
+                    "text": "route frame blocks bits"
                 }
             },
             {
@@ -262,6 +284,12 @@
                 "patchline": {
                     "destination": [ "obj-18", 0 ],
                     "source": [ "obj-20", 0 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "obj-10", 0 ],
+                    "source": [ "obj-22", 2 ]
                 }
             },
             {
