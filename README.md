@@ -10,7 +10,7 @@ screen ([docs/FORMAT.md](docs/FORMAT.md)) in one of two forms, which the object 
 
 - **4-bit** (version 1): a 16-colour palette, 6 frames a second (Solinaesque, Percolator).
 - **1-bit** (version 2, new in 0.2.0): two colours, ~24 frames a second, each frame one instant (Wavegrains, Blue
-  Vocoder: screens that move a lot).
+  Vocoder, Attractors: screens that move a lot).
 - **2-bit** (version 3, new in 0.3.0): four colours, 12 frames a second, each frame one instant (Looching 2026: the
   NeXT's four greys).
 
