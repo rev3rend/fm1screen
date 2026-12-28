@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 R. Luke DuBois
+# fm1.screen~ for Windows (externals/fm1.screen~.mxe64), built with MSVC on GitHub's Windows runner: the decoder's
+# tests run there natively too, and the external's exports and imports are checked. The .mxe64 is this run's
+# artifact; make_release.sh puts it in the package when it is in externals/ (download it there first).
+name: windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build the external (Visual Studio, x64, Release)
+        run: |
+          cmake -B build -S . -G "Visual Studio 17 2022" -A x64
+          cmake --build build --config Release
+
+      - name: Check the external
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem externals -Filter *.mxe64 | Select-Object -First 1
+          if (-not $f) { throw "no .mxe64 in externals/" }
+          "built: $($f.Name), $($f.Length) bytes"
+          $exp = dumpbin /nologo /exports $f.FullName | Out-String
+          $dep = dumpbin /nologo /dependents $f.FullName | Out-String
+          $dep
+          if ($exp -notmatch '\bext_main\b') { throw "ext_main is not exported: Max would not load it" }
+          foreach ($d in 'MaxAPI.dll', 'MaxAudio.dll', 'jitlib.dll') {
+            if ($dep -notmatch [regex]::Escape($d)) { throw "$d is not imported" }
+          }
+          # (/MT: the C runtime is linked in; only Max's DLLs and Windows' own may be imported)
+          $other = [regex]::Matches($dep, '(?im)^\s+(\S+\.dll)\s*$') | ForEach-Object { $_.Groups[1].Value } |
+            Where-Object { $_ -notmatch '^(MaxAPI|MaxAudio|jitlib|KERNEL32|USER32|ADVAPI32|api-ms-win-.*)\.dll$' }
+          if ($other) { throw "unexpected DLLs: $($other -join ', ')" }
+          "exports ext_main; imports Max's three DLLs and Windows' own only"
+
+      - name: Decoder tests (MSVC)
+        shell: bash
+        run: |
+          B=build/tests
+          mkdir -p "$B"
+          for m in 4 1 2 mix; do
+            f=$([ "$m" = mix ] && echo mix || echo "b$m")
+            python tests/make_stream.py "$B/${f}_clean.wav" "$B/${f}_clean.argb" --frames 4 --bits $m
+            python tests/make_stream.py "$B/${f}_damaged.wav" "$B/${f}_damaged.argb" --frames 6 --damage --bits $m
+          done
+          cl //nologo //O2 //W3 //D_USE_MATH_DEFINES //Fe:"$B/decode_test.exe" //Fo:"$B/" \
+            tests/decode_test.c "source/projects/fm1.screen~/fm1screen_decode.c"
+          "$B/decode_test.exe" "$B"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fm1.screen-windows-x64
+          path: externals/*.mxe64
+          if-no-files-found: error
