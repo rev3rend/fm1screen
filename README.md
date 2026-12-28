@@ -1,6 +1,6 @@
 # fm1screen
 
-![Screenshot](./docs/images/screenshot.png)
+![Help File](./docs/images/helpfile.png)
 
 **fm1.screen~**: the screen of an M-VAVE FM-1, decoded in Max from the audio it streams it on, as a Jitter matrix.
 
