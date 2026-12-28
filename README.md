@@ -44,8 +44,9 @@ Open `help/fm1.screen~.maxhelp`: live input or a recording into a `jit.pwindow`.
 ## Install
 
 Download `fm1screen-X.Y.Z.zip` from the [latest release](https://github.com/rev3rend/fm1screen/releases/latest), unzip
-it and put the `fm1screen` folder in Max's `Packages` folder (`~/Documents/Max 9/Packages/`), then restart Max. The
-release's external is for macOS (Apple silicon and Intel). On Windows, build it (below); that build is untested.
+it and put the `fm1screen` folder in Max's `Packages` folder (`~/Documents/Max 9/Packages/` on macOS,
+`Documents\Max 9\Packages\` on Windows), then restart Max. The package holds the external for both: macOS (Apple
+silicon and Intel, `fm1.screen~.mxo`) and Windows (x64, `fm1.screen~.mxe64`, new in 0.3.1).
 
 ## Build
 
@@ -56,6 +57,9 @@ git clone --recursive https://github.com/rev3rend/fm1screen.git   # max-sdk-base
 cmake -B build -S .
 cmake --build build --config Release                                # -> externals/fm1.screen~.mxo (.mxe64)
 ```
+
+GitHub Actions builds the Windows external on every push (`.github/workflows/windows.yml`: MSVC, its exports and
+imports checked, the decoder tests run on Windows) and keeps it as the run's artifact.
 
 ## Test
 
@@ -75,6 +79,8 @@ stream that takes the three in turn. Given a recording from an FM-1
 
 `./make_release.sh X.Y.Z` (with `package-info.json` at that version): builds, tests and writes
 `build/release/fm1screen-X.Y.Z.zip` (docs, externals, help, LICENSE, package-info.json, README.md) and `SHA256SUMS`.
+First put the Windows external from the same commit's `windows` run in `externals/`
+(`gh run download <run> -n fm1.screen-windows-x64 -D externals`): the script refuses a package without it.
 
 ## Licence
 
