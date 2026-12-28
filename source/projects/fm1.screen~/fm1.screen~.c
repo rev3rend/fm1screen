@@ -77,14 +77,15 @@ static void *fm1screen_matrix(t_fm1screen *x)
 static void fm1screen_draw_out(t_fm1screen *x)   /* qelem: the halves that came in, into the matrix; then out */
 {
     static fs_chan_t half;       /* (main thread only) */
-    long savelock, h, drew = 0;
+    t_atom_long savelock;        /* (pointer-sized: a long is 32 bits on Windows) */
+    long h, drew = 0;
     char *bp = NULL;
     t_jit_matrix_info info;
     t_atom a[2];
     if (!fm1screen_matrix(x)) {                          /* (the halves stay pending; said once, in new) */
         return;
     }
-    savelock = (long)jit_object_method(x->matrix, ps_lock, 1);
+    savelock = (t_atom_long)jit_object_method(x->matrix, ps_lock, 1);
     jit_object_method(x->matrix, ps_getinfo, &info);
     jit_object_method(x->matrix, ps_getdata, &bp);
     for (h = 0; h < 2; h++) {

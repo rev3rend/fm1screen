@@ -51,7 +51,7 @@ jobs:
           "exports ext_main; imports Max's three DLLs and Windows' own only"
 
       - name: Decoder tests (MSVC)
-        shell: bash
+        shell: bash     # (cl's options as -X: Git Bash would rewrite /X as a path)
         run: |
           B=build/tests
           mkdir -p "$B"
@@ -60,7 +60,7 @@ jobs:
             python tests/make_stream.py "$B/${f}_clean.wav" "$B/${f}_clean.argb" --frames 4 --bits $m
             python tests/make_stream.py "$B/${f}_damaged.wav" "$B/${f}_damaged.argb" --frames 6 --damage --bits $m
           done
-          cl //nologo //O2 //W3 //D_USE_MATH_DEFINES //Fe:"$B/decode_test.exe" //Fo:"$B/" \
+          cl -nologo -O2 -W3 -D_USE_MATH_DEFINES -Fe"$B/decode_test.exe" -Fo"$B/" \
             tests/decode_test.c "source/projects/fm1.screen~/fm1screen_decode.c"
           "$B/decode_test.exe" "$B"
 
